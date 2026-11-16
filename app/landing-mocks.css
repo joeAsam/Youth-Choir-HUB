@@ -1,0 +1,460 @@
+/* ==========================================================================
+   ChoirHub landing mock-ups, sized with container units of their frame:
+   the hub's home card (step three), tonight's register (demo, handoff and
+   sphere tile) and the paper-vs-hub register in the savings slider.
+   ========================================================================== */
+.chip--frame,
+.orb__slot,
+.monitor__screen {
+  container-type: inline-size;
+}
+
+/* Step three: still of the hub's home card ------------------------------- */
+.mock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    radial-gradient(80% 70% at 85% 0, rgba(124, 92, 255, 0.28), transparent 60%),
+    #12101a;
+  color: var(--fg);
+  font-family: var(--sans);
+}
+
+.mock__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2.4cqw 3.2cqw;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mock__brand {
+  font-size: 1.9cqw;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+
+.mock__me {
+  display: grid;
+  place-items: center;
+  width: 4.4cqw;
+  height: 4.4cqw;
+  border-radius: 50%;
+  background: color-mix(in srgb, #d09df2 35%, #1b1426);
+  color: #f1e6ff;
+  font-size: 1.6cqw;
+  font-weight: 700;
+}
+
+.mock__body {
+  padding: 3cqw 3.6cqw;
+}
+
+.mock__label {
+  margin: 0 0 1cqw;
+  color: rgba(244, 244, 240, 0.6);
+  font-family: var(--mono);
+  font-size: 1.45cqw;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.mock__title {
+  font-family: var(--serif);
+  font-size: 4.6cqw;
+  line-height: 1.05;
+}
+
+.mock__when {
+  margin-top: 1cqw;
+  font-size: 2.1cqw;
+}
+
+.mock__venue {
+  color: var(--muted);
+  font-size: 1.8cqw;
+}
+
+.mock__rsvp {
+  display: inline-flex;
+  gap: 0.6cqw;
+  margin: 2.4cqw 0 3cqw;
+  padding: 0.6cqw;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 99px;
+}
+
+.mock__rsvp span {
+  padding: 1cqw 2.2cqw;
+  border-radius: 99px;
+  color: var(--fg-75);
+  font-size: 1.7cqw;
+  font-weight: 600;
+}
+
+.mock__rsvp [data-on] {
+  background: rgba(143, 227, 176, 0.16);
+  color: #8fe3b0;
+  box-shadow: inset 0 0 0 1px rgba(143, 227, 176, 0.45);
+}
+
+.mock__songs {
+  display: grid;
+  gap: 1.4cqw;
+}
+
+.mock__songs li {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+}
+
+.mock__cover {
+  position: relative;
+  width: 9cqw;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 0.8cqw;
+}
+
+.mock__songs strong {
+  display: block;
+  font-size: 2cqw;
+}
+
+.mock__songs small {
+  color: var(--muted);
+  font-size: 1.6cqw;
+}
+
+/* Tonight's register ------------------------------------------------------ */
+.regp {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 3.2cqw 5cqw;
+  overflow: hidden;
+  background:
+    radial-gradient(70% 60% at 100% 0, rgba(124, 92, 255, 0.22), transparent 60%),
+    #0f0e16;
+  color: var(--fg);
+  font-family: var(--sans);
+}
+
+.regp__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 2cqw;
+}
+
+.regp__label {
+  color: rgba(244, 244, 240, 0.6);
+  font-family: var(--mono);
+  font-size: 2.1cqw;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.regp__count {
+  color: var(--fg-75);
+  font-size: 2.6cqw;
+}
+
+.regp__count strong {
+  color: var(--fg);
+  font-family: var(--ui);
+  font-size: 4.4cqw;
+}
+
+.regp__list {
+  display: grid;
+  gap: 0.9cqw;
+}
+
+.regp__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9cqw 2cqw;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 2cqw;
+  font-size: 2.5cqw;
+  transition:
+    border-color 0.4s,
+    background-color 0.4s;
+}
+
+.regp__row[data-mine] {
+  border-color: rgba(181, 154, 255, 0.45);
+  background: rgba(124, 92, 255, 0.08);
+}
+
+.regp__who {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+}
+
+.regp__who i {
+  --part: #b59aff;
+  display: grid;
+  place-items: center;
+  width: 4.6cqw;
+  height: 4.6cqw;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--part) 30%, #1b1426);
+  color: color-mix(in srgb, var(--part) 70%, #fff);
+  font-size: 2cqw;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.regp__who i[data-part="soprano"] {
+  --part: #d09df2;
+}
+
+.regp__who i[data-part="alto"] {
+  --part: #9df2eb;
+}
+
+.regp__who i[data-part="tenor"] {
+  --part: #f5e2a4;
+}
+
+.regp__who i[data-part="bass"] {
+  --part: #9dcaf2;
+}
+
+.regp__who em {
+  padding: 0.3cqw 1.2cqw;
+  border-radius: 99px;
+  background: rgba(152, 119, 255, 0.18);
+  color: #c9b8ff;
+  font-size: 1.8cqw;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.regp__status {
+  font-family: var(--ui);
+  font-size: 2.4cqw;
+  font-weight: 600;
+}
+
+.regp__status[data-status="present"] {
+  color: #8fe3b0;
+}
+
+.regp__status[data-status="late"] {
+  color: #f5d38a;
+}
+
+.regp__status[data-status="none"] {
+  color: var(--muted);
+}
+
+.regp[data-applied="true"] .regp__row[data-mine] .regp__status {
+  animation: regp-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes regp-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* Savings slider: paper register vs the hub ------------------------------ */
+.monitor__screen .before {
+  padding: 0;
+  background:
+    repeating-linear-gradient(transparent 0 calc(4.6cqw - 1px), rgba(70, 110, 190, 0.32) calc(4.6cqw - 1px) 4.6cqw),
+    linear-gradient(90deg, transparent 8cqw, rgba(200, 60, 60, 0.5) 8cqw, rgba(200, 60, 60, 0.5) calc(8cqw + 2px), transparent calc(8cqw + 2px)),
+    #f2eddd;
+}
+
+.paper {
+  position: absolute;
+  inset: 0;
+  padding: 3cqw 6cqw 0 10cqw;
+  color: #1c2a6b;
+  font-family: "Segoe Script", "Brush Script MT", cursive;
+  transform: rotate(-0.6deg);
+}
+
+.paper__title {
+  font-size: 4.2cqw;
+  line-height: 1.1;
+}
+
+.paper__sub {
+  margin-top: 0.4cqw;
+  color: #8a3a2a;
+  font-size: 2cqw;
+}
+
+.paper__list {
+  margin: 2cqw 0 0;
+  padding-left: 3cqw;
+  columns: 2;
+  font-size: 2.5cqw;
+  line-height: 1.84;
+}
+
+.paper__note {
+  position: absolute;
+  right: 6cqw;
+  bottom: 4cqw;
+  padding: 1.2cqw 2cqw;
+  background: #f7e27a;
+  box-shadow: 0 1cqw 2cqw rgba(0, 0, 0, 0.18);
+  color: #3a2e0b;
+  font-size: 2cqw;
+  transform: rotate(3deg);
+}
+
+.appreg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2cqw;
+  padding: 3cqw 4cqw;
+  background:
+    radial-gradient(70% 60% at 100% 0, rgba(124, 92, 255, 0.25), transparent 60%),
+    #0f0e16;
+  color: var(--fg);
+  font-family: var(--sans);
+}
+
+.appreg__top {
+  display: flex;
+  align-items: baseline;
+  gap: 3cqw;
+  font-size: 1.9cqw;
+}
+
+.appreg__top b {
+  font-size: 1.8cqw;
+  letter-spacing: 0.16em;
+}
+
+.appreg__top span {
+  color: var(--fg-75);
+}
+
+.appreg__top em {
+  margin-left: auto;
+  color: #8fe3b0;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.appreg__grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.6cqw;
+}
+
+.appreg__col {
+  --part: #b59aff;
+  padding: 1.6cqw;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 2px solid var(--part);
+  border-radius: 1.4cqw;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.appreg__col[data-part="soprano"] {
+  --part: #d09df2;
+}
+
+.appreg__col[data-part="alto"] {
+  --part: #9df2eb;
+}
+
+.appreg__col[data-part="tenor"] {
+  --part: #f5e2a4;
+}
+
+.appreg__col[data-part="bass"] {
+  --part: #9dcaf2;
+}
+
+.appreg__col p {
+  margin-bottom: 1.2cqw;
+  color: var(--part);
+  font-family: var(--mono);
+  font-size: 1.5cqw;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.appreg__row {
+  display: flex;
+  flex-direction: column;
+  padding: 0.8cqw 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 1.7cqw;
+}
+
+.appreg__row i {
+  color: #8fe3b0;
+  font-size: 1.45cqw;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.appreg__row i[data-s="0"] {
+  color: #ff9c9c;
+}
+
+.appreg__row i[data-s="2"] {
+  color: #f5d38a;
+}
+
+.appreg__row i[data-s="3"] {
+  color: #b7b5c2;
+}
+
+.appreg__foot {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 2cqw;
+  font-size: 1.7cqw;
+}
+
+.appreg__foot span {
+  color: var(--muted);
+}
+
+.appreg__foot strong {
+  font-family: var(--ui);
+  font-size: 3cqw;
+}
+
+.appreg__foot i {
+  height: 0.8cqw;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.appreg__foot b {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #6a4be6, #b095ff);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .regp[data-applied="true"] .regp__row[data-mine] .regp__status {
+    animation: none;
+  }
+}
