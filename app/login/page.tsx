@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { AuthFrame } from "@/components/hub/AuthFrame";
+import { GoogleButton } from "@/components/hub/GoogleButton";
 import { Button, ErrorNote, Field } from "@/components/hub/ui";
 import { isMock } from "@/lib/api";
 import { DEMO_PASSWORD } from "@/lib/api/seed";
@@ -62,7 +63,11 @@ export default function LoginPage() {
         <Button type="submit" busy={busy === "form"} disabled={!email || !password}>
           Sign in
         </Button>
+        <p className="auth__alt">
+          <Link href="/forgot-password">Forgot your password?</Link>
+        </p>
       </form>
+      <GoogleButton next={nextPath} />
 
       {isMock && (
         <div className="trydemo">

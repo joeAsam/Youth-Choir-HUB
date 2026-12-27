@@ -2156,3 +2156,29 @@
     transform: none;
   }
 }
+
+/* Added with the backend connection: plain styles, ready to be redesigned -------- */
+
+.auth__alt { margin: 0; text-align: center; font-size: 0.9rem; }
+.auth__alt a, .auth__link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.auth__link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.auth__google { display: grid; gap: 14px; margin-top: 16px; }
+.auth__or { margin: 0; text-align: center; opacity: 0.6; font-size: 0.85rem; }
+
+.approvals { margin-bottom: 20px; }
+.approvals ul, .duelist { list-style: none; margin: 0; padding: 0; }
+.approvals small { overflow-wrap: anywhere; }
+.panel + .toolbar { margin-top: 20px; }
+
+@media (max-width: 640px) {
+  .approvals .person { flex-wrap: wrap; }
+  .approvals .person__text { flex: 1 1 60%; }
+  .approvals .person .row { width: 100%; }
+}
+
+.due { display: flex; align-items: center; gap: 14px; padding: 14px 0; }
+.due + .due { border-top: 1px solid rgb(255 255 255 / 0.08); }
+.due__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.due__text small { opacity: 0.65; }
+.due__text a { color: inherit; }
+.due__amount { font-variant-numeric: tabular-nums; }

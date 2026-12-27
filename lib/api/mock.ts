@@ -4,7 +4,9 @@ import {
   type AttendanceRecord,
   type AttendanceSummary,
   type Choir,
+  type Due,
   type Member,
+  type Payment,
   type Rehearsal,
   type RsvpStatus,
   type Song,
@@ -15,7 +17,9 @@ import {
   seedAnnouncements,
   seedAttendance,
   seedChoir,
+  seedDues,
   seedMembers,
+  seedPending,
   seedRehearsalPlan,
   seedSongs,
 } from "./seed";
@@ -38,11 +42,13 @@ type Db = {
   rehearsals: StoredRehearsal[];
   attendance: Record<string, AttendanceRecord[]>;
   announcements: Omit<Announcement, "authorName">[];
+  dues: Due[];
+  payments: Record<string, Record<string, Pick<Payment, "paid" | "amountPaid" | "paidAt" | "note">>>;
   session: string | null;
   nextId: number;
 };
 
-const KEY = "choirhub:mock:v1";
+const KEY = "choirhub:mock:v2";
 let memory: Db | null = null;
 
 function at(dayOffset: number, hour: number) {
@@ -66,6 +72,7 @@ function build(): Db {
     if (plan.dayOffset < 0) attendance[plan.id] = seedAttendance(index, seedMembers);
     return {
       id: plan.id,
+      kind: plan.kind ?? ("rehearsal" as const),
       title: plan.title,
       startsAt: start.toISOString(),
       endsAt: end.toISOString(),
@@ -76,10 +83,23 @@ function build(): Db {
       rsvps,
     };
   });
+  const payments: Db["payments"] = {};
+  const dues = seedDues.map(({ dueInDays, paidEvery, ...due }) => {
+    payments[due.id] = Object.fromEntries(
+      seedMembers.map((m, i) => {
+        const paid = Math.floor((i + 1) / paidEvery) > Math.floor(i / paidEvery);
+        return [m.id, { paid, amountPaid: paid ? due.amount : 0, paidAt: paid ? at(-2, 12).toISOString() : null }];
+      }),
+    );
+    return { ...due, dueDate: at(dueInDays, 12).toISOString().slice(0, 10) };
+  });
+  const members = [...seedMembers, ...seedPending];
   return {
     choir: seedChoir,
-    members: seedMembers,
-    passwords: Object.fromEntries(seedMembers.map((m) => [m.id, DEMO_PASSWORD])),
+    members,
+    dues,
+    payments,
+    passwords: Object.fromEntries(members.map((m) => [m.id, DEMO_PASSWORD])),
     songs: seedSongs,
     rehearsals,
     attendance,
@@ -134,6 +154,12 @@ function leader(db: Db): Member {
   return member;
 }
 
+const dueTotals = (db: Db, due: Due): Due => {
+  const rows = Object.values(db.payments[due.id] ?? {});
+  const paid = rows.filter((p) => p.paid);
+  return { ...due, totals: { paid: paid.length, unpaid: rows.length - paid.length, collected: paid.reduce((sum, p) => sum + p.amountPaid, 0) } };
+};
+
 function find<T extends { id: string }>(list: T[], itemId: string, what: string): T {
   const item = list.find((x) => x.id === itemId);
   if (!item) throw new ApiError(404, `That ${what} doesn't exist any more.`);
@@ -173,13 +199,14 @@ export const mockApi: ChoirApi = {
       phone: input.phone?.trim() || undefined,
       voicePart: input.voicePart,
       role: "chorister",
-      joinedAt: new Date().toISOString(),
+      status: "pending",
+      joinedAt: null,
     };
     db.members.push(member);
     db.passwords[member.id] = input.password;
     db.session = member.id;
     save(db);
-    return { token: `mock-${member.id}`, member };
+    return member;
   },
 
   async login(email, password) {
@@ -189,8 +216,29 @@ export const mockApi: ChoirApi = {
     if (!member || db.passwords[member.id] !== password) throw new ApiError(401, "That email and password don't match an account.");
     db.session = member.id;
     save(db);
-    return { token: `mock-${member.id}`, member };
+    return member;
   },
+
+  /** Signs in as the sample newcomer who used Google, so the "choose your part" step can be seen. */
+  async loginWithGoogle() {
+    const db = load();
+    db.session = "m22";
+    save(db);
+    window.location.assign("/home");
+  },
+
+  async sendPasswordReset() {
+    await pause();
+  },
+
+  async setPassword(password) {
+    await pause();
+    const db = load();
+    db.passwords[current(db).id] = password;
+    save(db);
+  },
+
+  onSignedOut: () => () => undefined,
 
   async logout() {
     const db = load();
@@ -209,7 +257,7 @@ export const mockApi: ChoirApi = {
     const member = current(db);
     Object.assign(member, patch);
     save(db);
-    return member;
+    return { ...member };
   },
 
   async choir() {
@@ -220,7 +268,14 @@ export const mockApi: ChoirApi = {
     await pause();
     const db = load();
     current(db);
-    return [...db.members].sort((a, b) => a.name.localeCompare(b.name));
+    return db.members.filter((m) => m.status === "active").sort((a, b) => a.name.localeCompare(b.name));
+  },
+
+  async pendingMembers() {
+    await pause();
+    const db = load();
+    leader(db);
+    return db.members.filter((m) => m.status === "pending");
   },
 
   async updateMember(memberId, patch) {
@@ -232,8 +287,9 @@ export const mockApi: ChoirApi = {
       throw new ApiError(422, "The choir needs at least one leader. Make someone else a leader first.");
     }
     Object.assign(member, patch);
+    if (member.status === "active") member.joinedAt ??= new Date().toISOString();
     save(db);
-    return member;
+    return { ...member };
   },
 
   async songs(query) {
@@ -243,7 +299,7 @@ export const mockApi: ChoirApi = {
     const q = query?.q?.trim().toLowerCase();
     return db.songs
       .filter((s) => !query?.tag || s.tags.includes(query.tag))
-      .filter((s) => !q || `${s.title} ${s.composer} ${s.arranger ?? ""}`.toLowerCase().includes(q))
+      .filter((s) => !q || `${s.title} ${s.composer} ${s.arranger ?? ""} ${s.lyrics ?? ""}`.toLowerCase().includes(q))
       .sort((a, b) => a.title.localeCompare(b.title));
   },
 
@@ -354,7 +410,7 @@ export const mockApi: ChoirApi = {
     await pause();
     const db = load();
     leader(db);
-    return db.members.map((m) => summarise(db, m.id));
+    return db.members.filter((m) => m.status === "active").map((m) => summarise(db, m.id));
   },
 
   async myAttendance() {
@@ -408,5 +464,80 @@ export const mockApi: ChoirApi = {
     leader(db);
     db.announcements = db.announcements.filter((a) => a.id !== announcementId);
     save(db);
+  },
+
+  async myDues() {
+    await pause();
+    const db = load();
+    const me = current(db);
+    return db.dues.flatMap((d) => {
+      const p = db.payments[d.id]?.[me.id];
+      return p ? [{ dueId: d.id, title: d.title, amount: d.amount, dueDate: d.dueDate, paid: p.paid, amountPaid: p.amountPaid, paidAt: p.paidAt }] : [];
+    });
+  },
+
+  async dues() {
+    await pause();
+    const db = load();
+    const me = current(db);
+    return me.role === "leader" ? db.dues.map((d) => dueTotals(db, d)) : db.dues;
+  },
+
+  async createDue(input) {
+    await pause();
+    const db = load();
+    leader(db);
+    const due: Due = { ...input, id: id(db, "d") };
+    db.dues.unshift(due);
+    db.payments[due.id] = Object.fromEntries(db.members.filter((m) => m.status === "active").map((m) => [m.id, { paid: false, amountPaid: 0, paidAt: null }]));
+    save(db);
+    return due;
+  },
+
+  async updateDue(dueId, patch) {
+    await pause();
+    const db = load();
+    leader(db);
+    const due = find(db.dues, dueId, "due");
+    Object.assign(due, patch);
+    save(db);
+    return { ...due };
+  },
+
+  async deleteDue(dueId) {
+    await pause();
+    const db = load();
+    leader(db);
+    db.dues = db.dues.filter((d) => d.id !== dueId);
+    delete db.payments[dueId];
+    save(db);
+  },
+
+  async payments(dueId) {
+    await pause();
+    const db = load();
+    leader(db);
+    find(db.dues, dueId, "due");
+    return Object.entries(db.payments[dueId]).map(([memberId, p]) => {
+      const m = find(db.members, memberId, "member");
+      return { memberId, name: m.name, voicePart: m.voicePart, ...p };
+    });
+  },
+
+  async setPayment(dueId, memberId, input) {
+    await pause();
+    const db = load();
+    leader(db);
+    const due = find(db.dues, dueId, "due");
+    const m = find(db.members, memberId, "member");
+    const payment = {
+      paid: input.paid,
+      amountPaid: input.paid ? (input.amountPaid ?? due.amount) : 0,
+      paidAt: input.paid ? new Date().toISOString() : null,
+      note: input.note,
+    };
+    db.payments[dueId][memberId] = payment;
+    save(db);
+    return { memberId, name: m.name, voicePart: m.voicePart, ...payment };
   },
 };

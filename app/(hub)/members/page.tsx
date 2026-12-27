@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Avatar, Button, Dialog, Empty, ErrorNote, PageHead, Select, Skeleton, useToast } from "@/components/hub/ui";
 import { api } from "@/lib/api";
-import { fmtDate, PART_LABEL } from "@/lib/format";
+import { fmtDate, partName, PART_LABEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { VOICE_PARTS, type Member, type Role, type VoicePart } from "@/lib/types";
 import { errorMessage, useResource } from "@/lib/useResource";
@@ -17,14 +17,62 @@ export default function MembersPage() {
   const [role, setRole] = useState<Role>("chorister");
   const [part, setPart] = useState<VoicePart>("soprano");
   const [busy, setBusy] = useState(false);
+  const pending = useResource(() => (isLeader ? api.pendingMembers() : Promise.resolve([] as Member[])), [isLeader]);
+  const [deciding, setDeciding] = useState<string | null>(null);
+
+  const decide = async (m: Member, status: "active" | "inactive") => {
+    setDeciding(m.id);
+    try {
+      const updated = await api.updateMember(m.id, { status });
+      pending.setData((l) => (l ?? []).filter((x) => x.id !== m.id));
+      if (status === "active") members.setData((l) => [...(l ?? []), updated].sort((a, b) => a.name.localeCompare(b.name)));
+      toast(status === "active" ? `${m.name} is in.` : `Turned down ${m.name}.`);
+    } catch (e) {
+      toast(errorMessage(e), "error");
+    } finally {
+      setDeciding(null);
+    }
+  };
 
   const shown = (members.data ?? []).filter((m) => m.name.toLowerCase().includes(q.trim().toLowerCase()));
 
   return (
     <div className="page">
       <PageHead kicker="The choir" title="Members">
-        {members.data ? `${members.data.length} singers across four parts.` : "Everyone in the choir, by part."}
+        {members.data ? `${members.data.length} singers in the choir.` : "Everyone in the choir, by part."}
       </PageHead>
+
+      {pending.error && <ErrorNote message={pending.error} onRetry={pending.reload} />}
+      {!!pending.data?.length && (
+        <section className="panel panel--feature approvals" aria-labelledby="pending-title">
+          <div className="panel__head">
+            <h2 id="pending-title">Waiting for approval</h2>
+            <span className="tag">{pending.data.length}</span>
+          </div>
+          <ul>
+            {pending.data.map((m) => (
+              <li key={m.id} className="person">
+                <Avatar name={m.name} part={m.voicePart} />
+                <span className="person__text">
+                  <strong>{m.name}</strong>
+                  <small>
+                    {partName(m.voicePart)} · {m.email}
+                    {m.phone ? ` · ${m.phone}` : ""}
+                  </small>
+                </span>
+                <span className="row">
+                  <Button size="sm" busy={deciding === m.id} onClick={() => decide(m, "active")}>
+                    Approve
+                  </Button>
+                  <Button size="sm" variant="quiet" disabled={deciding === m.id} onClick={() => decide(m, "inactive")}>
+                    Turn down
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="toolbar">
         <label className="search">
@@ -45,13 +93,13 @@ export default function MembersPage() {
         <Empty title="No one by that name">Check the spelling, or clear the search.</Empty>
       ) : (
         <div className="parts">
-          {VOICE_PARTS.map((p) => {
+          {[...VOICE_PARTS, null].map((p) => {
             const people = shown.filter((m) => m.voicePart === p);
             if (!people.length) return null;
             return (
-              <section key={p} className="panel partcol" data-part={p} aria-labelledby={`part-${p}`}>
+              <section key={p ?? "none"} className="panel partcol" data-part={p ?? undefined} aria-labelledby={`part-${p}`}>
                 <h2 id={`part-${p}`} className="partcol__head">
-                  {PART_LABEL[p]}
+                  {partName(p)}
                   <span>{people.length}</span>
                 </h2>
                 <ul>
@@ -65,7 +113,7 @@ export default function MembersPage() {
                         </strong>
                         <small>
                           {m.role === "leader" ? "Leader · " : ""}
-                          {isLeader && m.phone ? m.phone : `Joined ${fmtDate(m.joinedAt)}`}
+                          {isLeader && m.phone ? m.phone : m.joinedAt ? `Joined ${fmtDate(m.joinedAt)}` : "Member"}
                         </small>
                       </span>
                       {isLeader && (
@@ -76,7 +124,7 @@ export default function MembersPage() {
                           onClick={() => {
                             setEditing(m);
                             setRole(m.role);
-                            setPart(m.voicePart);
+                            setPart(m.voicePart ?? "soprano");
                           }}
                         >
                           Edit

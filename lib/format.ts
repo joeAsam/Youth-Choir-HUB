@@ -1,10 +1,19 @@
-import type { AttendanceStatus, RsvpStatus, VoicePart } from "./types";
+import type { AttendanceStatus, EventKind, RsvpStatus, VoicePart } from "./types";
 
 export const PART_LABEL: Record<VoicePart, string> = {
   soprano: "Soprano",
   alto: "Alto",
   tenor: "Tenor",
   bass: "Bass",
+};
+
+export const partName = (part: VoicePart | null) => (part ? PART_LABEL[part] : "No part yet");
+
+export const KIND_LABEL: Record<EventKind, string> = {
+  rehearsal: "Rehearsal",
+  service: "Service",
+  program: "Program",
+  other: "Event",
 };
 
 export const RSVP_LABEL: Record<RsvpStatus, string> = {
@@ -40,7 +49,13 @@ export const fmtDay = (iso: string) => day.format(new Date(iso));
 export const fmtLongDay = (iso: string) => longDay.format(new Date(iso));
 export const fmtTime = (iso: string) => time.format(new Date(iso));
 export const fmtDate = (iso: string) => shortDate.format(new Date(iso));
-export const fmtRange = (start: string, end: string) => `${fmtTime(start)}–${fmtTime(end)}`;
+export const fmtRange = (start: string, end: string) => (start === end ? fmtTime(start) : `${fmtTime(start)}–${fmtTime(end)}`);
+
+const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: 0, maximumFractionDigits: 2 });
+export const fmtMoney = (amount: number) => naira.format(amount);
+
+/** The same rule the backend applies. */
+export const isPhone = (value: string) => /^(\+234|0)[7-9]\d{9}$/.test(value.replace(/[\s-]/g, ""));
 
 /** "Today", "Tomorrow", "In 5 days", "3 days ago" */
 export function relativeDay(iso: string) {

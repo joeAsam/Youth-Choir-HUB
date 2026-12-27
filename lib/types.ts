@@ -1,10 +1,12 @@
 /*
- * Data shapes shared by the frontend and the backend. API.md documents the same
- * shapes as JSON; keep the two in step.
+ * The shapes the pages work with. `lib/api/http.ts` translates them to and from what the
+ * backend sends (see API.md), so pages never deal with the backend's own names.
  */
 
 export type VoicePart = "soprano" | "alto" | "tenor" | "bass";
 export type Role = "leader" | "chorister";
+/** New sign-ups are pending until a leader approves them */
+export type MemberStatus = "pending" | "active" | "inactive";
 
 export const VOICE_PARTS: VoicePart[] = ["soprano", "alto", "tenor", "bass"];
 
@@ -12,11 +14,14 @@ export type Member = {
   id: string;
   name: string;
   email: string;
+  /** Leaders see everyone's; members only see their own */
   phone?: string;
-  voicePart: VoicePart;
+  /** Null until they choose one, e.g. straight after signing up with Google */
+  voicePart: VoicePart | null;
   role: Role;
-  /** ISO date */
-  joinedAt: string;
+  status: MemberStatus;
+  /** ISO date; null until a leader approves them */
+  joinedAt: string | null;
 };
 
 export type Choir = {
@@ -24,6 +29,9 @@ export type Choir = {
   tagline?: string;
   defaultVenue: string;
 };
+
+/** The backend only accepts these. To change the list, edit ALLOWED_TAGS in backend/app/schemas/songs.py too. */
+export const SONG_TAGS = ["Praise", "Worship", "Communion", "Christmas", "Easter", "Hymn", "Thanksgiving"];
 
 export type RecordingPart = VoicePart | "full";
 
@@ -54,8 +62,12 @@ export type SongInput = Omit<Song, "id" | "addedAt">;
 
 export type RsvpStatus = "going" | "maybe" | "not_going";
 
+export type EventKind = "rehearsal" | "service" | "program" | "other";
+
+/** Anything on the schedule: `kind` says whether it's a rehearsal, a service or something else */
 export type Rehearsal = {
   id: string;
+  kind: EventKind;
   title: string;
   /** ISO date-time */
   startsAt: string;
@@ -72,7 +84,7 @@ export type Rehearsal = {
   attendanceTaken: boolean;
 };
 
-export type RehearsalInput = Pick<Rehearsal, "title" | "startsAt" | "endsAt" | "venue" | "notes" | "songIds">;
+export type RehearsalInput = Pick<Rehearsal, "kind" | "title" | "startsAt" | "endsAt" | "venue" | "notes" | "songIds">;
 
 export type AttendanceStatus = "present" | "late" | "absent" | "excused";
 
@@ -119,7 +131,41 @@ export type SignupInput = {
   phone?: string;
 };
 
-export type Session = { token: string; member: Member };
+export type Due = {
+  id: string;
+  title: string;
+  description?: string;
+  /** Naira */
+  amount: number;
+  /** ISO date */
+  dueDate: string | null;
+  /** Leaders only */
+  totals?: { paid: number; unpaid: number; collected: number };
+};
+
+export type DueInput = Pick<Due, "title" | "description" | "amount" | "dueDate">;
+
+export type MyDue = {
+  dueId: string;
+  title: string;
+  amount: number;
+  dueDate: string | null;
+  paid: boolean;
+  amountPaid: number;
+  paidAt: string | null;
+};
+
+export type Payment = {
+  memberId: string;
+  name: string;
+  voicePart: VoicePart | null;
+  paid: boolean;
+  amountPaid: number;
+  paidAt: string | null;
+  note?: string;
+};
+
+export type PaymentInput = { paid: boolean; amountPaid?: number; note?: string };
 
 export class ApiError extends Error {
   constructor(

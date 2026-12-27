@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Poster } from "@/components/Poster";
 import { api } from "@/lib/api";
-import { fmtDay, fmtRange, relativeDay, RSVP_LABEL } from "@/lib/format";
+import { fmtDay, fmtRange, KIND_LABEL, relativeDay, RSVP_LABEL } from "@/lib/format";
 import type { Rehearsal, RsvpStatus, Song } from "@/lib/types";
 import { errorMessage } from "@/lib/useResource";
 import { Choice, useToast } from "./ui";
@@ -67,6 +67,7 @@ export function RehearsalRow({ rehearsal, children }: { rehearsal: Rehearsal; ch
         <h3>
           <Link href={`/rehearsals/${rehearsal.id}`}>{rehearsal.title}</Link>
         </h3>
+        {rehearsal.kind !== "rehearsal" && <span className="tag">{KIND_LABEL[rehearsal.kind]}</span>}
         <p>
           {rehearsal.status === "cancelled" ? <span className="tag tag--bad">Cancelled</span> : relativeDay(rehearsal.startsAt)} · {fmtDay(rehearsal.startsAt)} · {fmtRange(rehearsal.startsAt, rehearsal.endsAt)}
         </p>

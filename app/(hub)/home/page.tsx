@@ -4,7 +4,7 @@ import Link from "next/link";
 import { RehearsalRow, RsvpControl, RsvpCounts, SongCover } from "@/components/hub/bits";
 import { Empty, ErrorNote, PageHead, Skeleton } from "@/components/hub/ui";
 import { api } from "@/lib/api";
-import { firstName, fmtDate, fmtLongDay, fmtRange, percent, relativeDay } from "@/lib/format";
+import { firstName, fmtDate, fmtLongDay, fmtRange, KIND_LABEL, percent, relativeDay } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import type { Song } from "@/lib/types";
 import { useResource } from "@/lib/useResource";
@@ -22,6 +22,7 @@ export default function HomePage() {
   const mine = useResource(() => api.myAttendance());
 
   const next = upcoming.data?.find((r) => r.status === "scheduled") ?? null;
+  const nextLabel = next ? `Next ${KIND_LABEL[next.kind].toLowerCase()}` : "Next rehearsal";
   const later = upcoming.data?.filter((r) => r !== next).slice(0, 3) ?? [];
   const byId = new Map((songs.data ?? []).map((s) => [s.id, s]));
   const toPrepare = next ? (next.songIds.map((id) => byId.get(id)).filter(Boolean) as Song[]) : [];
@@ -31,16 +32,16 @@ export default function HomePage() {
       <PageHead kicker={fmtLongDay(new Date().toISOString())} title={`${greeting()}, ${firstName(member!.name)}.`}>
         {next ? (
           <>
-            Next rehearsal: <strong>{relativeDay(next.startsAt).toLowerCase()}</strong> at {fmtRange(next.startsAt, next.endsAt).split("–")[0]}.
+            {nextLabel}: <strong>{relativeDay(next.startsAt).toLowerCase()}</strong> at {fmtRange(next.startsAt, next.endsAt).split("–")[0]}.
           </>
         ) : (
-          "No rehearsals are scheduled yet."
+          "Nothing is scheduled yet."
         )}
       </PageHead>
 
       <div className="dash">
         <section className="panel panel--feature dash__next" aria-labelledby="next-title">
-          <p className="panel__label">Next rehearsal</p>
+          <p className="panel__label">{nextLabel}</p>
           {upcoming.loading && !upcoming.data ? (
             <Skeleton lines={4} />
           ) : upcoming.error ? (

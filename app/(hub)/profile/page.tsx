@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar, Button, Choice, ErrorNote, Field, PageHead, useToast } from "@/components/hub/ui";
 import { api } from "@/lib/api";
-import { fmtDate, PART_LABEL } from "@/lib/format";
+import { fmtDate, isPhone, PART_LABEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { VOICE_PARTS, type VoicePart } from "@/lib/types";
 import { errorMessage } from "@/lib/useResource";
@@ -16,7 +16,7 @@ export default function ProfilePage() {
   const toast = useToast();
   const [name, setName] = useState(member!.name);
   const [phone, setPhone] = useState(member!.phone ?? "");
-  const [part, setPart] = useState<VoicePart>(member!.voicePart);
+  const [part, setPart] = useState<VoicePart | null>(member!.voicePart);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,7 +32,8 @@ export default function ProfilePage() {
           <div>
             <p className="profile__name">{member!.name}</p>
             <p className="muted">
-              {member!.email} · {member!.role === "leader" ? "Leader" : "Chorister"} · joined {fmtDate(member!.joinedAt)}
+              {member!.email} · {member!.role === "leader" ? "Leader" : "Chorister"}
+              {member!.joinedAt && ` · joined ${fmtDate(member!.joinedAt)}`}
             </p>
           </div>
         </div>
@@ -42,10 +43,11 @@ export default function ProfilePage() {
           onSubmit={async (e) => {
             e.preventDefault();
             if (!name.trim()) return setError("Your name can't be empty.");
+            if (phone.trim() && !isPhone(phone)) return setError("Enter a Nigerian number, like 0803 123 4567.");
             setBusy(true);
             setError(null);
             try {
-              setMember(await api.updateMe({ name: name.trim(), phone: phone.trim() || undefined, voicePart: part }));
+              setMember(await api.updateMe({ name: name.trim(), phone: phone.trim() || undefined, voicePart: part ?? undefined }));
               toast("Profile saved.");
             } catch (err) {
               setError(errorMessage(err));
@@ -72,6 +74,9 @@ export default function ProfilePage() {
       <section className="panel profile__more">
         <Link href="/attendance" className="profile__link">
           Your attendance history
+        </Link>
+        <Link href="/dues" className="profile__link">
+          Dues
         </Link>
         <Link href="/members" className="profile__link">
           Choir members

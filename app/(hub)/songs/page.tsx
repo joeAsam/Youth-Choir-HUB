@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SongCover } from "@/components/hub/bits";
 import { SongForm } from "@/components/hub/SongForm";
 import { Button, Empty, ErrorNote, PageHead, Skeleton, useToast } from "@/components/hub/ui";
@@ -17,10 +17,20 @@ export default function SongsPage() {
   const [tag, setTag] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
+  // Titles and composers are matched here as you type. Lyrics aren't in the list, so the
+  // server searches those once typing pauses.
+  const [asked, setAsked] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setAsked(q.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [q]);
+  const found = useResource(() => (asked.length > 2 ? api.songs({ q: asked }) : Promise.resolve([])), [asked]);
+  const byLyrics = useMemo(() => new Set(q.trim() === asked ? (found.data ?? []).map((s) => s.id) : []), [found.data, asked, q]);
+
   const tags = useMemo(() => [...new Set((songs.data ?? []).flatMap((s) => s.tags))].sort(), [songs.data]);
   const shown = (songs.data ?? []).filter((s) => {
     const text = `${s.title} ${s.composer} ${s.arranger ?? ""}`.toLowerCase();
-    return (!tag || s.tags.includes(tag)) && (!q.trim() || text.includes(q.trim().toLowerCase()));
+    return (!tag || s.tags.includes(tag)) && (!q.trim() || text.includes(q.trim().toLowerCase()) || byLyrics.has(s.id));
   });
 
   return (
@@ -46,7 +56,7 @@ export default function SongsPage() {
             <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
             <path d="m14 14 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           </svg>
-          <input type="search" placeholder="Search by title or composer" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" placeholder="Search by title, composer or a line" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         {tags.length > 0 && (
           <div className="chips" role="group" aria-label="Filter by tag">

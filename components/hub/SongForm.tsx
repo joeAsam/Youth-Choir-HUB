@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PART_LABEL } from "@/lib/format";
-import { VOICE_PARTS, type RecordingPart, type Song, type SongInput } from "@/lib/types";
+import { SONG_TAGS, VOICE_PARTS, type RecordingPart, type Song, type SongInput } from "@/lib/types";
 import { errorMessage } from "@/lib/useResource";
 import { Button, Dialog, ErrorNote, Field, TextArea } from "./ui";
 
@@ -26,7 +26,7 @@ export function SongForm({
   const [arranger, setArranger] = useState(song?.arranger ?? "");
   const [voicing, setVoicing] = useState(song?.voicing ?? "SATB");
   const [key, setKey] = useState(song?.key ?? "");
-  const [tags, setTags] = useState(song?.tags.join(", ") ?? "");
+  const [tags, setTags] = useState<string[]>(song?.tags ?? []);
   const [lyrics, setLyrics] = useState(song?.lyrics ?? "");
   const [notes, setNotes] = useState(song?.notes ?? "");
   const [sheet, setSheet] = useState(song?.sheetMusicUrl ?? "");
@@ -51,10 +51,7 @@ export function SongForm({
         arranger: arranger.trim() || undefined,
         voicing: voicing.trim() || "SATB",
         key: key.trim() || undefined,
-        tags: tags
-          .split(",")
-          .map((t) => t.trim().toLowerCase())
-          .filter(Boolean),
+        tags,
         lyrics: lyrics.trim() || undefined,
         notes: notes.trim() || undefined,
         sheetMusicUrl: sheet.trim() || undefined,
@@ -90,7 +87,16 @@ export function SongForm({
           <Field label="Voicing" value={voicing} onChange={(e) => setVoicing(e.target.value)} hint="e.g. SATB, SSA" />
           <Field label="Key (optional)" value={key} onChange={(e) => setKey(e.target.value)} />
         </div>
-        <Field label="Tags" value={tags} onChange={(e) => setTags(e.target.value)} hint="Separate with commas: hymn, concert" />
+        <div className="field">
+          <p className="field__label">Tags</p>
+          <div className="chips" role="group" aria-label="Tags">
+            {SONG_TAGS.map((t) => (
+              <button key={t} type="button" className="fchip" aria-pressed={tags.includes(t)} onClick={() => setTags((l) => (l.includes(t) ? l.filter((x) => x !== t) : [...l, t]))}>
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
         <Field label="Sheet music link (optional)" type="url" value={sheet} onChange={(e) => setSheet(e.target.value)} hint="A link to the PDF." />
         <fieldset className="tracks">
           <legend className="field__label">Practice tracks (links, optional)</legend>
