@@ -131,15 +131,16 @@ export function Choice<T extends string>({
 
 /* People ------------------------------------------------------------------ */
 
-export function Avatar({ name, part, size = 36 }: { name: string; part?: VoicePart; size?: number }) {
+export function Avatar({ name, part, size = 36 }: { name: string; part?: VoicePart | null; size?: number }) {
   return (
-    <span className="avatar" data-part={part} style={{ width: size, height: size, fontSize: size * 0.34 }} aria-hidden="true">
+    <span className="avatar" data-part={part ?? undefined} style={{ width: size, height: size, fontSize: size * 0.34 }} aria-hidden="true">
       {initials(name)}
     </span>
   );
 }
 
-export function PartBadge({ part }: { part: VoicePart }) {
+export function PartBadge({ part }: { part: VoicePart | null }) {
+  if (!part) return <span className="muted">No part yet</span>;
   return (
     <span className="part" data-part={part}>
       {PART_LABEL[part]}

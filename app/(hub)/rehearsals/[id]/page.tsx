@@ -7,7 +7,7 @@ import { RsvpControl, RsvpCounts, SongCover } from "@/components/hub/bits";
 import { RehearsalForm } from "@/components/hub/RehearsalForm";
 import { Avatar, Button, Choice, Dialog, Empty, ErrorNote, Skeleton, useToast } from "@/components/hub/ui";
 import { api } from "@/lib/api";
-import { ATTENDANCE_LABEL, fmtLongDay, fmtRange, PART_LABEL, relativeDay } from "@/lib/format";
+import { ATTENDANCE_LABEL, fmtLongDay, fmtRange, KIND_LABEL, partName, PART_LABEL, relativeDay } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { VOICE_PARTS, type AttendanceStatus, type Member } from "@/lib/types";
 import { errorMessage, useResource } from "@/lib/useResource";
@@ -29,7 +29,8 @@ function Register({ rehearsalId, members, onSaved }: { rehearsalId: string; memb
     if (saved.data) setMarks(Object.fromEntries(saved.data.map((r) => [r.memberId, r.status])));
   }, [saved.data]);
 
-  const groups = VOICE_PARTS.map((part) => ({ part, people: members.filter((m) => m.voicePart === part) })).filter((g) => g.people.length);
+  // Members without a part still have to be marked, so they get a group of their own.
+  const groups = [...VOICE_PARTS, null].map((part) => ({ part, people: members.filter((m) => m.voicePart === part) })).filter((g) => g.people.length);
   const marked = Object.keys(marks).length;
   const present = Object.values(marks).filter((s) => s === "present" || s === "late").length;
 
@@ -72,9 +73,9 @@ function Register({ rehearsalId, members, onSaved }: { rehearsalId: string; memb
         </div>
       </div>
       {groups.map(({ part, people }) => (
-        <section key={part} className="register__group" aria-label={PART_LABEL[part]}>
-          <h3 className="register__part" data-part={part}>
-            {PART_LABEL[part]} <span>{people.length}</span>
+        <section key={part ?? "none"} className="register__group" aria-label={partName(part)}>
+          <h3 className="register__part" data-part={part ?? undefined}>
+            {partName(part)} <span>{people.length}</span>
           </h3>
           <ul>
             {people.map((m) => (
@@ -113,12 +114,13 @@ export default function RehearsalPage() {
       <div className="page">
         <ErrorNote message={rehearsal.error ?? "Rehearsal not found."} onRetry={rehearsal.reload} />
         <Link href="/rehearsals" className="back">
-          Back to rehearsals
+          Back to the schedule
         </Link>
       </div>
     );
 
   const r = rehearsal.data;
+  const noun = KIND_LABEL[r.kind].toLowerCase();
   const past = new Date(r.endsAt).getTime() < Date.now();
   const started = new Date(r.startsAt).getTime() - 2 * 3600000 < Date.now();
   const myStatus = mine.data?.history.find((h) => h.rehearsalId === r.id)?.status;
@@ -127,17 +129,18 @@ export default function RehearsalPage() {
   return (
     <div className="page">
       <Link href="/rehearsals" className="back">
-        ← Rehearsals
+        ← Schedule
       </Link>
 
       <header className="phead">
         <div className="phead__text">
           <p className="phead__kicker">
-            {r.status === "cancelled" ? "Cancelled" : past ? "Past rehearsal" : relativeDay(r.startsAt)}
+            {r.status === "cancelled" ? "Cancelled" : past ? `Past ${noun}` : `${KIND_LABEL[r.kind]} · ${relativeDay(r.startsAt)}`}
           </p>
           <h1 className="phead__title">{r.title}</h1>
           <p className="phead__lede">
-            {fmtLongDay(r.startsAt)} · {fmtRange(r.startsAt, r.endsAt)} · {r.venue}
+            {fmtLongDay(r.startsAt)} · {fmtRange(r.startsAt, r.endsAt)}
+            {r.venue && ` · ${r.venue}`}
           </p>
         </div>
         {isLeader && !past && (
@@ -147,7 +150,7 @@ export default function RehearsalPage() {
             </Button>
             {r.status === "scheduled" ? (
               <Button size="sm" variant="quiet" onClick={() => setCancelling(true)}>
-                Cancel rehearsal
+                Cancel {noun}
               </Button>
             ) : (
               <Button
@@ -158,7 +161,7 @@ export default function RehearsalPage() {
                   setBusy(true);
                   try {
                     rehearsal.setData(await api.updateRehearsal(r.id, { status: "scheduled" }));
-                    toast("Rehearsal is back on.");
+                    toast(`The ${noun} is back on.`);
                   } catch (e) {
                     toast(errorMessage(e), "error");
                   } finally {
@@ -176,7 +179,7 @@ export default function RehearsalPage() {
       <div className="songbody">
         <div className="songbody__main">
           {r.status === "cancelled" && (
-            <div className="banner banner--bad">This rehearsal is cancelled.</div>
+            <div className="banner banner--bad">This {noun} is cancelled.</div>
           )}
           {!past && r.status === "scheduled" && (
             <section className="panel panel--feature">
@@ -207,7 +210,7 @@ export default function RehearsalPage() {
             </section>
           )}
           {isLeader && !started && r.status === "scheduled" && (
-            <p className="muted">The register opens two hours before the rehearsal starts.</p>
+            <p className="muted">The register opens two hours before the {noun} starts.</p>
           )}
           {!isLeader && past && (
             <section className="panel">
@@ -227,7 +230,7 @@ export default function RehearsalPage() {
           <section className="panel">
             <h2 className="panel__label">Songs</h2>
             {setList.length === 0 ? (
-              <Empty title="No songs set">{isLeader ? "Edit the rehearsal to add songs." : "Leaders haven't set songs for this one."}</Empty>
+              <Empty title="No songs set">{isLeader ? "Use Edit to add songs." : "Leaders haven't set songs for this one."}</Empty>
             ) : (
               <ul className="prep">
                 {setList.map((song) => (
@@ -244,7 +247,7 @@ export default function RehearsalPage() {
               </ul>
             )}
           </section>
-          {member && (
+          {member?.voicePart && (
             <p className="muted small">
               You sing {PART_LABEL[member.voicePart].toLowerCase()}. Practice tracks for your part are on each song&rsquo;s page.
             </p>
@@ -262,7 +265,7 @@ export default function RehearsalPage() {
           onSave={async (input) => {
             rehearsal.setData(await api.updateRehearsal(r.id, input));
             setEditing(false);
-            toast("Rehearsal updated.");
+            toast("Changes saved.");
           }}
         />
       )}
@@ -270,7 +273,7 @@ export default function RehearsalPage() {
       <Dialog
         open={cancelling}
         onClose={() => setCancelling(false)}
-        title="Cancel this rehearsal?"
+        title={`Cancel this ${noun}?`}
         footer={
           <>
             <Button variant="quiet" onClick={() => setCancelling(false)}>
@@ -284,7 +287,7 @@ export default function RehearsalPage() {
                 try {
                   rehearsal.setData(await api.updateRehearsal(r.id, { status: "cancelled" }));
                   setCancelling(false);
-                  toast("Rehearsal cancelled.");
+                  toast(`The ${noun} is cancelled.`);
                 } catch (e) {
                   toast(errorMessage(e), "error");
                 } finally {
@@ -292,7 +295,7 @@ export default function RehearsalPage() {
                 }
               }}
             >
-              Cancel rehearsal
+              Cancel {noun}
             </Button>
           </>
         }

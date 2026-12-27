@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { toLocalInput } from "@/lib/format";
-import type { Rehearsal, RehearsalInput, Song } from "@/lib/types";
+import { KIND_LABEL, toLocalInput } from "@/lib/format";
+import type { EventKind, Rehearsal, RehearsalInput, Song } from "@/lib/types";
 import { errorMessage } from "@/lib/useResource";
-import { Button, Dialog, ErrorNote, Field, TextArea } from "./ui";
+import { Button, Dialog, ErrorNote, Field, Select, TextArea } from "./ui";
 
 function nextSlot() {
   const d = new Date();
@@ -13,7 +13,7 @@ function nextSlot() {
   return d.toISOString();
 }
 
-/** Schedule or edit a rehearsal. Leaders only. */
+/** Add or edit something on the schedule: a rehearsal, service or program. Leaders only. */
 export function RehearsalForm({
   open,
   rehearsal,
@@ -30,6 +30,7 @@ export function RehearsalForm({
   onSave: (input: RehearsalInput) => Promise<void>;
 }) {
   const startIso = rehearsal?.startsAt ?? nextSlot();
+  const [kind, setKind] = useState<EventKind>(rehearsal?.kind ?? "rehearsal");
   const [title, setTitle] = useState(rehearsal?.title ?? "Weekly rehearsal");
   const [start, setStart] = useState(toLocalInput(startIso));
   const [end, setEnd] = useState(toLocalInput(rehearsal?.endsAt ?? new Date(new Date(startIso).getTime() + 2 * 3600000).toISOString()));
@@ -54,6 +55,7 @@ export function RehearsalForm({
     setError(null);
     try {
       await onSave({
+        kind,
         title: title.trim(),
         startsAt: new Date(start).toISOString(),
         endsAt: new Date(end).toISOString(),
@@ -73,19 +75,26 @@ export function RehearsalForm({
     <Dialog
       open={open}
       onClose={onClose}
-      title={rehearsal ? "Edit rehearsal" : "Schedule a rehearsal"}
+      title={rehearsal ? `Edit ${KIND_LABEL[rehearsal.kind].toLowerCase()}` : "Add to the schedule"}
       footer={
         <>
           <Button variant="quiet" onClick={onClose}>
             Cancel
           </Button>
           <Button busy={busy} onClick={save}>
-            {rehearsal ? "Save changes" : "Schedule rehearsal"}
+            {rehearsal ? "Save changes" : "Add to schedule"}
           </Button>
         </>
       }
     >
       <div className="form form--grid">
+        <Select label="What is it?" value={kind} onChange={(e) => setKind(e.target.value as EventKind)}>
+          {(Object.keys(KIND_LABEL) as EventKind[]).map((k) => (
+            <option key={k} value={k}>
+              {KIND_LABEL[k]}
+            </option>
+          ))}
+        </Select>
         <Field label="Title" value={title} onChange={(e) => setTitle(e.target.value)} error={show("title")} />
         <div className="form__pair">
           <Field

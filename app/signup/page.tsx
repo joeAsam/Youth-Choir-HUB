@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { AuthFrame } from "@/components/hub/AuthFrame";
+import { GoogleButton } from "@/components/hub/GoogleButton";
 import { Button, Choice, ErrorNote, Field } from "@/components/hub/ui";
-import { PART_LABEL } from "@/lib/format";
+import { isPhone, PART_LABEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { VOICE_PARTS, type VoicePart } from "@/lib/types";
 import { errorMessage } from "@/lib/useResource";
@@ -21,6 +22,7 @@ export default function SignupPage() {
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && member) router.replace("/home");
@@ -29,6 +31,7 @@ export default function SignupPage() {
   const problems = {
     name: name.trim() ? undefined : "Enter your name.",
     email: /^\S+@\S+\.\S+$/.test(email) ? undefined : "Enter an email like name@example.com.",
+    phone: !phone.trim() || isPhone(phone) ? undefined : "Enter a Nigerian number, like 0803 123 4567.",
     password: password.length >= 8 ? undefined : "Use at least 8 characters.",
     part: part ? undefined : "Choose the part you sing.",
   };
@@ -40,8 +43,9 @@ export default function SignupPage() {
     setBusy(true);
     setError(null);
     try {
-      await signup({ name, email, password, voicePart: part, phone });
-      router.replace("/home");
+      const created = await signup({ name, email, password, voicePart: part, phone });
+      if (created) router.replace("/home");
+      else setSentTo(email.trim());
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
@@ -49,6 +53,21 @@ export default function SignupPage() {
   };
 
   const show = (key: keyof typeof problems) => (touched ? problems[key] : undefined);
+
+  if (sentTo)
+    return (
+      <AuthFrame
+        title="Check your email"
+        lede={`We sent a link to ${sentTo}. Open it to confirm your account, then a leader will let you in.`}
+        footer={
+          <>
+            Confirmed already? <Link href="/login">Sign in</Link>
+          </>
+        }
+      >
+        <p className="muted">Nothing there after a few minutes? Look in your spam folder.</p>
+      </AuthFrame>
+    );
 
   return (
     <AuthFrame
@@ -63,7 +82,7 @@ export default function SignupPage() {
       <form className="form" onSubmit={submit} noValidate>
         <Field label="Full name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} error={show("name")} />
         <Field label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={show("email")} />
-        <Field label="Phone (optional)" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} hint="Leaders use it for last-minute changes." />
+        <Field label="Phone (optional)" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={show("phone")} hint="Leaders use it for last-minute changes." />
         <Field
           label="Password"
           type="password"
@@ -85,6 +104,7 @@ export default function SignupPage() {
           Create account
         </Button>
       </form>
+      <GoogleButton />
     </AuthFrame>
   );
 }

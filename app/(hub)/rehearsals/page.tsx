@@ -19,12 +19,12 @@ export default function RehearsalsPage() {
   return (
     <div className="page">
       <PageHead
-        kicker="Schedule"
-        title="Rehearsals"
+        kicker="What's on"
+        title="Schedule"
         actions={
           isLeader && (
             <Button size="sm" onClick={() => setAdding(true)}>
-              Schedule a rehearsal
+              Add to schedule
             </Button>
           )
         }
@@ -32,7 +32,7 @@ export default function RehearsalsPage() {
         Tell us if you&rsquo;re coming so leaders can plan sections.
       </PageHead>
 
-      <div className="tabs-inline" role="tablist" aria-label="Which rehearsals">
+      <div className="tabs-inline" role="tablist" aria-label="Which dates">
         {(["upcoming", "past"] as const).map((w) => (
           <button key={w} type="button" role="tab" aria-selected={when === w} className="tabs-inline__tab" onClick={() => setWhen(w)}>
             {w === "upcoming" ? "Upcoming" : "Past"}
@@ -45,8 +45,8 @@ export default function RehearsalsPage() {
       ) : list.error ? (
         <ErrorNote message={list.error} onRetry={list.reload} />
       ) : !list.data?.length ? (
-        <Empty title={when === "upcoming" ? "Nothing scheduled" : "No past rehearsals"}>
-          {when === "upcoming" ? (isLeader ? "Schedule the next rehearsal so everyone can plan for it." : "Your leaders haven't scheduled the next rehearsal yet.") : "Rehearsals move here once they're over."}
+        <Empty title={when === "upcoming" ? "Nothing scheduled" : "Nothing in the past yet"}>
+          {when === "upcoming" ? (isLeader ? "Schedule the next rehearsal so everyone can plan for it." : "Your leaders haven't scheduled the next rehearsal yet.") : "Rehearsals and services move here once they're over."}
         </Empty>
       ) : (
         <div className="rlist">
@@ -74,7 +74,7 @@ export default function RehearsalsPage() {
           onSave={async (input) => {
             await api.createRehearsal(input);
             setAdding(false);
-            toast("Rehearsal scheduled.");
+            toast("Added to the schedule.");
             if (when === "upcoming") list.reload();
             else setWhen("upcoming");
           }}
