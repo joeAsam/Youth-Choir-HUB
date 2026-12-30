@@ -1,6 +1,7 @@
 import { Compare } from "@/components/Compare";
 import { HeroWall } from "@/components/HeroWall";
 import { HowItWorks, PickTemplate } from "@/components/HowItWorks";
+import { Loader } from "@/components/Loader";
 import { MoneyScene } from "@/components/MoneyScene";
 import { Motion } from "@/components/Motion";
 import { Nav } from "@/components/Nav";
@@ -12,14 +13,7 @@ import { Sphere } from "@/components/Sphere";
 export default function Landing() {
   return (
     <div className="landing" id="top">
-      <div className="loader" aria-hidden="true">
-        <span className="loader__logo">
-          CHOIRHUB
-          <svg viewBox="0 0 12 12">
-            <path d="M1 5h2v6H1zM5 1h2v10H5zM9 3.5h2V11H9z" />
-          </svg>
-        </span>
-      </div>
+      <Loader />
       <Nav />
       <main>
         <HeroWall />

@@ -65,11 +65,11 @@ export default function RootLayout({
       className={`${display.variable} ${accent.variable} ${sans.variable} ${mono.variable} ${ui.variable}`}
     >
       <head>
-        {/* Show the loader once per session, before first paint (as the original does). */}
+        {/* Show the landing page intro once per session, before first paint. See components/Loader.tsx. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'try{var s=sessionStorage;if(!s.getItem("pf-loader-seen")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){s.setItem("pf-loader-seen","1");document.documentElement.dataset.loader="on"}}catch(e){}',
+              'try{var s=sessionStorage;if(location.pathname==="/"&&!s.getItem("pf-loader-seen")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){s.setItem("pf-loader-seen","1");document.documentElement.dataset.loader="on"}}catch(e){}',
           }}
         />
       </head>
