@@ -27,7 +27,6 @@ export function Motion() {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     ScrollTrigger.config({ ignoreMobileResize: true });
-    const root = document.documentElement;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const mobile = window.matchMedia("(max-width: 767px)").matches;
     const cleanups: Array<() => void> = [];
@@ -554,19 +553,14 @@ export function Motion() {
       introCards();
     });
 
-    /* Loader: let the mark finish its 0.6s entrance, then fade out once ready -- */
-    let loaderTimer = 0;
-    const finish = () => {
+    /* Measure again once the fonts are in (the intro itself lives in Loader.tsx) */
+    const remeasure = () => {
       ScrollTrigger.refresh();
       lenis?.resize();
-      if (root.dataset.loader === "on") {
-        loaderTimer = window.setTimeout(() => (root.dataset.loader = "out"), Math.max(0, 650 - performance.now()));
-      }
     };
-    (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(() => requestAnimationFrame(finish)));
+    (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(() => requestAnimationFrame(remeasure)));
 
     return () => {
-      window.clearTimeout(loaderTimer);
       ctx.revert();
       cleanups.forEach((fn) => fn());
     };
